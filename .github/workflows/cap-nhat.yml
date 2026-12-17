@@ -1,0 +1,32 @@
+name: Cap nhat gia
+
+on:
+  schedule:
+    - cron: '30 1 * * *'   # 8:30 sáng giờ VN
+    - cron: '30 9 * * *'   # 16:30 giờ VN (sau kỳ điều chỉnh xăng 15:00)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cap-nhat
+  cancel-in-progress: false
+
+jobs:
+  lay-gia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Lay gia
+        run: node lay-gia.mjs
+      - name: Luu du lieu
+        run: |
+          git config user.name "cap-nhat-gia"
+          git config user.email "actions@users.noreply.github.com"
+          git add du-lieu
+          git diff --cached --quiet || git commit -m "Gia ngay $(TZ=Asia/Ho_Chi_Minh date +%d/%m/%Y\ %H:%M)"
+          git push
