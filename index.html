@@ -71,7 +71,7 @@ th:first-child,td:first-child{text-align:left}
 </head>
 <body>
 <header>
-  <div class="dau"><h1>Giá cả hôm nay</h1><span class="luc" id="luc"></span></div>
+  <div class="dau"><h1>Giá cả hôm nay</h1><span><span class="luc" id="luc"></span><button id="lammoi" aria-label="Tải lại" style="background:none;border:0;color:#fbbf24;font-size:20px;line-height:1;padding:0 0 0 10px;cursor:pointer">⟳</button></span></div>
   <nav id="nav">
     <button data-tab="xang" class="chon">Xăng dầu</button>
     <button data-tab="vang">Vàng</button>
@@ -269,7 +269,10 @@ document.addEventListener('click', e => {
   const mh = b.closest('[data-mh]'); if (mh) { chonBD[mh.dataset.mh + ':mh'] = b.dataset.v; ve(); }
 });
 
-(async () => {
+let lanTai = 0;
+async function taiGia() {
+  lanTai = Date.now();
+  $('#luc').textContent = 'Đang tải';
   try {
     const v = '?v=' + Date.now();
     [D, LS] = await Promise.all([fetch('du-lieu/hom-nay.json' + v).then(r => r.json()), fetch('du-lieu/lich-su.json' + v).then(r => r.json()).catch(() => ({}))]);
@@ -277,8 +280,13 @@ document.addEventListener('click', e => {
     const hai = n => String(n).padStart(2, '0');
     $('#luc').textContent = `Cập nhật ${hai(t.getHours())}:${hai(t.getMinutes())}, ${hai(t.getDate())}/${hai(t.getMonth() + 1)}`;
     ve();
-  } catch (e) { $('#main').innerHTML = `<div class="loi">Không tải được dữ liệu giá. Kéo xuống để tải lại.</div>`; }
-})();
+  } catch (e) { $('#luc').textContent = ''; if (!D) $('#main').innerHTML = `<div class="loi">Không tải được dữ liệu giá. Bấm ⟳ để tải lại.</div>`; }
+}
+taiGia();
+$('#lammoi').onclick = taiGia;
+// mở lại ứng dụng từ màn hình chính -> lấy giá mới (cách lần trước trên 1 phút)
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lanTai > 60e3) taiGia(); });
+addEventListener('pageshow', e => { if (e.persisted) taiGia(); });
 </script>
 </body>
 </html>
